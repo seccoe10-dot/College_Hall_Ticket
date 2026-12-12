@@ -1,55 +1,78 @@
 
 <?php
+// IMPORTANT: No blank line or space before this PHP tag.
+
+ob_start();
+
 session_start();
 
-// ADMIN SETTINGS
+// Admin Configuration
 $admin_username = "admin";
 $admin_password = getenv("ADMIN_PASSWORD");
 
+$error = "";
+
 // Logout
 if (isset($_GET['logout'])) {
+
     $_SESSION = [];
+
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+
+        setcookie(
+            session_name(),
+            '',
+            time() - 42000,
+            $params["path"],
+            $params["domain"],
+            $params["secure"],
+            $params["httponly"]
+        );
+    }
+
     session_destroy();
 
     header("Location: index.php");
     exit;
 }
 
-$error = "";
-
-// LOGIN PROCESS
+// Login Process
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if ($admin_password === false || $admin_password === "") {
+    if (empty($admin_password)) {
 
-        $error = "Admin password not configured. Check Render Environment.";
+        $error = "ADMIN_PASSWORD is not configured in Render.";
 
     } elseif (
         hash_equals($admin_username, $username) &&
         hash_equals($admin_password, $password)
     ) {
 
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
 
-        $_SESSION['admin_logged_in'] = true;
+            session_regenerate_id(true);
 
-        header("Location: index.php");
-        exit;
+            $_SESSION['admin_logged_in'] = true;
+
+            header("Location: index.php");
+            exit;
+        }
+
+        $error = "Session could not be started.";
 
     } else {
 
         $error = "Invalid Username or Password!";
-
     }
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 
 <meta charset="UTF-8">
@@ -84,22 +107,20 @@ body {
 }
 
 .logo {
-    font-size: 48px;
+    font-size: 45px;
 }
 
 h2 {
     color: #173b70;
-    margin-bottom: 8px;
 }
 
 .subtitle {
     color: #777;
-    margin-bottom: 25px;
 }
 
 input {
     width: 100%;
-    padding: 14px;
+    padding: 13px;
     margin: 10px 0;
     border: 1px solid #ccc;
     border-radius: 6px;
@@ -113,8 +134,8 @@ button {
     color: white;
     border: none;
     border-radius: 6px;
-    font-size: 16px;
     cursor: pointer;
+    font-size: 16px;
     margin-top: 12px;
 }
 
@@ -138,7 +159,6 @@ a {
 }
 
 </style>
-
 </head>
 
 <body>
@@ -160,11 +180,8 @@ a {
     <h3>Administration</h3>
 
     <p>Student Details</p>
-
     <p>Exam Details</p>
-
     <p>Hall Ticket Generation</p>
-
     <p>PDF Download</p>
 
     <a href="index.php?logout=1">
@@ -177,16 +194,12 @@ a {
 
     <h2>College Admin Login</h2>
 
-    <p class="subtitle">
-        College Examination Portal
-    </p>
+    <p class="subtitle">College Examination Portal</p>
 
-    <?php if (!empty($error)): ?>
-
+    <?php if ($error): ?>
         <p class="error">
             <?php echo htmlspecialchars($error); ?>
         </p>
-
     <?php endif; ?>
 
     <form method="POST" action="index.php">
@@ -207,9 +220,7 @@ a {
             required
         >
 
-        <button type="submit">
-            ADMIN LOGIN
-        </button>
+        <button type="submit">ADMIN LOGIN</button>
 
     </form>
 
@@ -218,5 +229,4 @@ a {
 </div>
 
 </body>
-
 </html>
