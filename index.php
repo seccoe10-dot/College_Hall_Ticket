@@ -2,7 +2,7 @@
 <?php
 session_start();
 
-// Admin Login Configuration
+// ADMIN SETTINGS
 $admin_username = "admin";
 $admin_password = getenv("ADMIN_PASSWORD");
 
@@ -10,57 +10,55 @@ $admin_password = getenv("ADMIN_PASSWORD");
 if (isset($_GET['logout'])) {
     $_SESSION = [];
     session_destroy();
+
     header("Location: index.php");
     exit;
 }
 
-// CSRF Protection
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $error = "";
 
-// Login Process
+// LOGIN PROCESS
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $token = $_POST['csrf_token'] ?? '';
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
 
-    if (!hash_equals($_SESSION['csrf_token'], $token)) {
-        $error = "Invalid request. Please try again.";
+    if ($admin_password === false || $admin_password === "") {
 
-    } elseif (!$admin_password) {
-        $error = "Admin password not configured in Render.";
+        $error = "Admin password not configured. Check Render Environment.";
+
+    } elseif (
+        hash_equals($admin_username, $username) &&
+        hash_equals($admin_password, $password)
+    ) {
+
+        session_regenerate_id(true);
+
+        $_SESSION['admin_logged_in'] = true;
+
+        header("Location: index.php");
+        exit;
 
     } else {
-        $username = $_POST['username'] ?? '';
-        $password = $_POST['password'] ?? '';
 
-        if (
-            hash_equals($admin_username, $username) &&
-            hash_equals($admin_password, $password)
-        ) {
-            session_regenerate_id(true);
-            $_SESSION['admin_logged_in'] = true;
+        $error = "Invalid Username or Password!";
 
-            header("Location: index.php");
-            exit;
-        } else {
-            $error = "Invalid Username or Password!";
-        }
     }
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>College Examination Portal</title>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
@@ -77,7 +75,7 @@ body {
 
 .login-box {
     background: white;
-    width: 380px;
+    width: 400px;
     max-width: 92%;
     padding: 35px;
     border-radius: 12px;
@@ -86,7 +84,7 @@ body {
 }
 
 .logo {
-    font-size: 45px;
+    font-size: 48px;
 }
 
 h2 {
@@ -101,7 +99,7 @@ h2 {
 
 input {
     width: 100%;
-    padding: 13px;
+    padding: 14px;
     margin: 10px 0;
     border: 1px solid #ccc;
     border-radius: 6px;
@@ -110,7 +108,7 @@ input {
 
 button {
     width: 100%;
-    padding: 13px;
+    padding: 14px;
     background: #173b70;
     color: white;
     border: none;
@@ -134,7 +132,13 @@ button:hover {
 .success {
     color: green;
 }
+
+a {
+    text-decoration: none;
+}
+
 </style>
+
 </head>
 
 <body>
@@ -145,7 +149,7 @@ button:hover {
 
     <div class="logo">🎓</div>
 
-    <h2>Admin Dashboard</h2>
+    <h2>College Admin Dashboard</h2>
 
     <p class="success">Login Successful!</p>
 
@@ -153,7 +157,15 @@ button:hover {
 
     <hr>
 
-    <p>College Administration</p>
+    <h3>Administration</h3>
+
+    <p>Student Details</p>
+
+    <p>Exam Details</p>
+
+    <p>Hall Ticket Generation</p>
+
+    <p>PDF Download</p>
 
     <a href="index.php?logout=1">
         <button type="button">Logout</button>
@@ -169,22 +181,21 @@ button:hover {
         College Examination Portal
     </p>
 
-    <?php if ($error): ?>
+    <?php if (!empty($error)): ?>
+
         <p class="error">
             <?php echo htmlspecialchars($error); ?>
         </p>
+
     <?php endif; ?>
 
-    <form method="POST">
-
-        <input type="hidden"
-               name="csrf_token"
-               value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+    <form method="POST" action="index.php">
 
         <input
             type="text"
             name="username"
             placeholder="Enter Username"
+            autocomplete="username"
             required
         >
 
@@ -192,10 +203,13 @@ button:hover {
             type="password"
             name="password"
             placeholder="Enter Password"
+            autocomplete="current-password"
             required
         >
 
-        <button type="submit">ADMIN LOGIN</button>
+        <button type="submit">
+            ADMIN LOGIN
+        </button>
 
     </form>
 
@@ -204,4 +218,5 @@ button:hover {
 </div>
 
 </body>
+
 </html>
