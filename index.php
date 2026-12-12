@@ -1,10 +1,38 @@
 
 <?php
-// IMPORTANT: No blank line or space before this PHP tag.
-
+// Start output buffering
 ob_start();
 
-session_start();
+// PHP Session Configuration
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_strict_mode', '1');
+
+// Use Render temporary storage
+session_save_path(sys_get_temp_dir());
+
+// Session Cookie Settings
+$is_https = (
+    isset($_SERVER['HTTPS']) &&
+    $_SERVER['HTTPS'] !== 'off'
+) || (
+    isset($_SERVER['HTTP_X_FORWARDED_PROTO']) &&
+    $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https'
+);
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $is_https,
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
+
+// Start Session
+if (!session_start()) {
+    error_log("College Portal: PHP Session failed to start.");
+    http_response_code(500);
+    exit("Session Error: Unable to start PHP session. Please check Render server logs.");
+}
 
 // Admin Configuration
 $admin_username = "admin";
@@ -16,20 +44,6 @@ $error = "";
 if (isset($_GET['logout'])) {
 
     $_SESSION = [];
-
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params["path"],
-            $params["domain"],
-            $params["secure"],
-            $params["httponly"]
-        );
-    }
 
     session_destroy();
 
@@ -43,9 +57,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if (empty($admin_password)) {
+    if (!$admin_password) {
 
-        $error = "ADMIN_PASSWORD is not configured in Render.";
+        $error = "ADMIN_PASSWORD not configured in Render.";
 
     } elseif (
         hash_equals($admin_username, $username) &&
@@ -60,9 +74,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             header("Location: index.php");
             exit;
-        }
 
-        $error = "Session could not be started.";
+        } else {
+            $error = "Session is not active.";
+        }
 
     } else {
 
@@ -154,10 +169,6 @@ button:hover {
     color: green;
 }
 
-a {
-    text-decoration: none;
-}
-
 </style>
 </head>
 
@@ -208,7 +219,6 @@ a {
             type="text"
             name="username"
             placeholder="Enter Username"
-            autocomplete="username"
             required
         >
 
@@ -216,7 +226,6 @@ a {
             type="password"
             name="password"
             placeholder="Enter Password"
-            autocomplete="current-password"
             required
         >
 
