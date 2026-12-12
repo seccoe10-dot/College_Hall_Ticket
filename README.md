@@ -1,2 +1,2 @@
 # College_Hall_Ticket
-College Hall Ticket Application
+Saveetha College Hall Ticket Application
